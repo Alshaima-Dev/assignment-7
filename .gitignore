@@ -1,0 +1,24 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Prisma Client is generated from prisma/schema.prisma (npm install / npm run prisma:generate)
+src/generated/
+
+# Secrets: never commit real connection strings or passwords
+.env
+.env.*
+!.env.example
+.pg-admin.env
+
+# Local PostgreSQL cluster used for development (data files and server log)
+.pgdata/
+.pgdata.log
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local Newman/Postman environment files may hold credentials or tokens
+*.postman_environment.json

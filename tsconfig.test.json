@@ -1,0 +1,9 @@
+{
+  // Type-checks the integration tests and scripts with the same strict settings as src/.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src", "tests", "scripts/*.ts"]
+}

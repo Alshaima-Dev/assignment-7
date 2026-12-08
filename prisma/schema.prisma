@@ -1,0 +1,74 @@
+// Prisma schema for the Secure Library API (Assignment 7).
+// The connection URL lives in prisma.config.ts (read from DATABASE_URL).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A book in the library catalogue. Unchanged since Assignment 6.
+model Book {
+  /// Sequential positive ID assigned by PostgreSQL. IDs are never reused.
+  id        Int     @id @default(autoincrement())
+  /// Trimmed, non-empty text (enforced by Zod and by a CHECK constraint).
+  title     String
+  author    String
+  genre     String
+  available Boolean
+
+  @@map("books")
+}
+
+/// Permission level of an account. Public registration always creates USER.
+/// ADMIN accounts are created only with the local scripts/create-admin.ts script.
+enum Role {
+  USER
+  ADMIN
+}
+
+/// An account that can sign in to the API.
+model User {
+  id           Int      @id @default(autoincrement())
+  /// Stored trimmed and lower-case (enforced by Zod and by a CHECK constraint),
+  /// so "Alice@Example.com" and "alice@example.com" are the same account.
+  email        String   @unique
+  /// bcrypt hash (cost 12). The plaintext password is never stored or logged.
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+/// One issued refresh token. Only a SHA-256 hash of the token is stored, so a
+/// database leak does not reveal usable tokens. A row is revoked (revokedAt set)
+/// when the token is rotated, when the user logs out, or when reuse is detected.
+model RefreshToken {
+  /// The token's "jti" claim (random UUID).
+  id           String    @id @db.Uuid
+  /// SHA-256 (hex) of the complete signed token.
+  tokenHash    String    @unique @map("token_hash") @db.Char(64)
+  userId       Int       @map("user_id")
+  expiresAt    DateTime  @map("expires_at")
+  revokedAt    DateTime? @map("revoked_at")
+  /// The token that replaced this one during rotation (audit trail).
+  replacedById String?   @unique @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  /// Deleting a user deletes their refresh tokens.
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("TokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken? @relation("TokenRotation")
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
